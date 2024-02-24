@@ -56,7 +56,7 @@ no_shape_params <- list(
 # - 'end_prop': The minimum proportion of the tracing that needs to be complete
 #    before a sufficiently long pause can be considered a trial end.
 #
-# - 'min_pause': The minimum time difference (in ms) between two points in the
+# - 'min_pause': The minimum time difference (in sec) between two points in the
 #    end proportion of the trace for the trial to be considered done (provided
 #    that the previous sample is within 'pause_radius' of the origin).
 
@@ -67,6 +67,47 @@ done_filter_params <- list(
   min_prop = 0.6,
   end_prop = 0.82,
   min_pause = 0.100
+)
+
+
+## "Redrawn Shape" Filter
+
+# Occasionally, participants will trace a shape but fail to end the trial,
+# then proceed to draw the whole shape a second time. This filter tries to
+# catch and remove the points belonging to the second tracing, leaving only
+# the original response.
+#
+# Since these trials are identified by a relatively long pause near the origin
+# point partway through the trial, this filter uses the same "pause near origin"
+# logic as the "trial done" filter above (just with different values) along with
+# a "proportion done" threshold to distinguish redrawn shape trials from other
+# "failed end" trials.
+#
+# - 'pause_radius': The distance from the origin (in px) within which a
+#    sufficiently long pause (as defined by 'min_pause') is considered to be
+#    the start of a second tracing.
+#
+# - 'end_prop': The minimum proportion of the tracing that needs to be complete
+#    before a sufficiently long pause can be considered the start of a second
+#    tracing.
+#
+# - 'max_prop': The maximum proportion of the tracing that can be complete for
+#    a sufficiently long pause to be considered the start of a second tracing.
+#
+# - 'min_pause': The minimum time difference (in sec) between two points in the
+#    middle of the trace (between 'end_prop' and 'max_prop') for the second
+#    point to be considered the start of a second tracing (provided that first
+#    point is within 'pause_radius' of the origin).
+
+redraw_filter_params <- list(
+  pause_radius = 300,
+  end_prop = 0.35,
+  max_prop = 0.7,
+  min_pause = 0.800,
+  # Dummy values for 'done' filter function
+  min_prop = 1.0,
+  origin_radius = 0,
+  end_radius = 0
 )
 
 
@@ -121,7 +162,7 @@ glitch_filter_params <- list(
 # - 'max_prop': The maximum proportion of the tracing that can be complete for
 #    prior samples to be flagged as "false start".
 #
-# - 'min_pause': The minimum time difference (in ms) between points for
+# - 'min_pause': The minimum time difference (in sec) between points for
 #    previous points to be dropped.
 
 false_start_params <- list(
@@ -154,7 +195,7 @@ false_start_params <- list(
 # - 'max_size': The maximum allowed height or width of a detected hand noise
 #    region. Flagged regions larger than this size will be ignored.
 #
-# - 'max_timediff': The maximum time gap (in ms) that the two largest jumps in
+# - 'max_timediff': The maximum time gap (in sec) that the two largest jumps in
 #    a tracing can have. If either jump takes longer than this, the points
 #    between them will not be flagged as hand noise.
 #
@@ -236,10 +277,10 @@ incomplete_params <- list(
 #  c) A time + distance + angle filter for catching large gaps during turns
 #  d) A time + distance + angle filter for catching gaps during sharp turns
 #
-# - 'min_pause': The longest allowable pause (in ms) between two samples, beyond
-#    which a trial will be flagged for exclusion.
+# - 'min_pause': The longest allowable pause (in sec) between two samples,
+#    beyond which a trial will be flagged for exclusion.
 #
-# - 'min_timegap': The minimum time difference (in ms) between two samples for
+# - 'min_timegap': The minimum time difference (in sec) between two samples for
 #    any distance between them to be considered an unrecoverable gap.
 #
 # - 'min_dist_b': The minimum distance (in px) between two points for the gap
