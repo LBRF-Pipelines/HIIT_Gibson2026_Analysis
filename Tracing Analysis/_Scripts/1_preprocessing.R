@@ -107,6 +107,25 @@ responsedat <- tracings %>%
   filter(is.na(dist) | dist > 0)
 
 
+# Fix a few trials that have mid-trial backwards clock jumps
+
+clock_err <- responsedat %>%
+  group_by(id, session, block, trial) %>%
+  filter(any(time < 0)) %>%
+  mutate(
+    row = seq_len(n()),
+    idx = which(!is.na(lead(time)) & time > lead(time)),
+    offset = time[idx] - time[idx + 1] + 1 / 60,
+    time = ifelse(row > idx, time + offset, time)
+  ) %>%
+  select(-c(row, idx, offset))
+
+responsedat <- responsedat %>%
+  group_by(id, session, block, trial) %>%
+  filter(!any(time < 0)) %>%
+  bind_rows(clock_err)
+
+
 # Flag and drop any trials with no formed shape
 
 fig_info <- frames %>%
