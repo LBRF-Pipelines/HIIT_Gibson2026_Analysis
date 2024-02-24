@@ -62,11 +62,11 @@ no_shape_params <- list(
 
 done_filter_params <- list(
   origin_radius = 50,
-  end_radius = 400,
-  pause_radius = 400,
-  min_prop = 0.6,
+  end_radius = 250,
+  pause_radius = 300,
+  min_prop = 0.63,
   end_prop = 0.82,
-  min_pause = 0.100
+  min_pause = 0.110
 )
 
 
@@ -166,8 +166,8 @@ glitch_filter_params <- list(
 #    previous points to be dropped.
 
 false_start_params <- list(
-  start_radius = 80,
-  max_prop = 0.20,
+  start_radius = 85,
+  max_prop = 0.21,
   min_pause = 0.064
 )
 
