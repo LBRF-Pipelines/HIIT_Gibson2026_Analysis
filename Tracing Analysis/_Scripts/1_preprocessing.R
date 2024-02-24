@@ -156,7 +156,8 @@ responsedat <- anti_join(responsedat, no_shape_trials, by = trial_key)
 responsedat <- responsedat %>%
   mutate(angle_diff = (get_angle_diffs(x - lag(x), y - lag(y)) / pi) * 180) %>%
   mutate(
-    glitch = is_glitch(x, y, angle_diff, origin.dist, glitch_filter_params)
+    glitch = is_glitch(x, y, angle_diff, origin.dist, glitch_filter_params),
+    glitch = glitch | ((x == 239 | x == 600) & y == 1079)
   )
 
 glitch_trials <- responsedat %>%
