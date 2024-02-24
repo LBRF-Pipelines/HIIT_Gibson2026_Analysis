@@ -65,7 +65,7 @@ is_glitch <- function(x, y, angle_diff, origin_dist, params) {
   both_large <- dist > min_dist & lead(dist) > min_dist
   sharp_angle <- abs(lead(angle_diff)) > min_angle_diff
   angle_glitch <- eligible & both_large & sharp_angle
-  
+
   # If there are two angle glitches in a row, make sure the first one is really
   # a glitch by checking if the change in angle is still excessively large when
   # ignoring the subsequent glitch point (or if point p + 2 is also a glitch)
@@ -74,6 +74,14 @@ is_glitch <- function(x, y, angle_diff, origin_dist, params) {
     pre_glitch <- !is.na(lead(angle_diff2)) & lead(angle_glitch)
     sharp_angle_alt <- !pre_glitch | abs(lead(angle_diff2)) > min_angle_diff_alt
     angle_glitch <- angle_glitch & (lead(angle_glitch, 2) | sharp_angle_alt)
+  }
+
+  # If multiple glitches in a row, check if the second one is actually a glitch
+  # (i.e. further than min_dist from last non-glitch point)
+  if (sum(angle_glitch) > 2) {
+    maybe_midpoint <- angle_glitch & !lag(angle_glitch, 2) & lag(angle_glitch)
+    dist_lag <- sqrt((x - lag(x, 2)) ** 2 + (y - lag(y, 2)) ** 2)
+    angle_glitch <- angle_glitch & !(maybe_midpoint & dist_lag < min_dist)
   }
 
   # Catch consecutive glitch points, which often have either the same x or y
