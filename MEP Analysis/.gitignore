@@ -1,0 +1,8 @@
+**/.*
+!**/.gitignore
+
+**/*.cfs
+**/*.sgrx
+**/*.arrow
+**/*.csv
+**/*.pdf
