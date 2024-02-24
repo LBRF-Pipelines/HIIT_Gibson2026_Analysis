@@ -69,6 +69,17 @@ done_filter_params <- list(
   min_pause = 0.110
 )
 
+# Params for second pass of filter to improve the overall signal/noise ratio
+
+done_filter_params2 <- list(
+  origin_radius = 52,
+  end_radius = 350,
+  pause_radius = 300,
+  min_prop = 0.7,
+  end_prop = 0.9,
+  min_pause = 0.100
+)
+
 
 ## "Redrawn Shape" Filter
 

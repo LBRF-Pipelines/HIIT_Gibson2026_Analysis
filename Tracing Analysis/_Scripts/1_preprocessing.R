@@ -202,7 +202,11 @@ responsedat <- subset(responsedat, !glitch)
 
 responsedat <- responsedat %>%
   mutate(timediff = ifelse(is.na(lag(time)), 0, time - lag(time))) %>%
-  mutate(done = trial_done(origin.dist, timediff, done_filter_params))
+  mutate(
+    done = trial_done(origin.dist, timediff, done_filter_params),
+    done = done | trial_done(origin.dist, timediff, done_filter_params2)
+  )
+
 
 failed_end_trials <- responsedat %>%
   summarize(
