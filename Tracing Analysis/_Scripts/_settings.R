@@ -63,7 +63,7 @@ no_shape_params <- list(
 done_filter_params <- list(
   origin_radius = 50,
   end_radius = 250,
-  pause_radius = 300,
+  pause_radius = 200,
   min_prop = 0.63,
   end_prop = 0.82,
   min_pause = 0.110
@@ -74,7 +74,7 @@ done_filter_params <- list(
 done_filter_params2 <- list(
   origin_radius = 52,
   end_radius = 350,
-  pause_radius = 300,
+  pause_radius = 200,
   min_prop = 0.7,
   end_prop = 0.9,
   min_pause = 0.100
@@ -227,7 +227,7 @@ hand_noise_params <- list(
   min_sharp_turnsum = 90,
   max_size = 100,
   max_timediff = 0.100,
-  min_dist_a = 120,
+  min_dist_a = 110,
   min_dist_b = 300,
   min_angle_diff = 30,
   min_end_dist = 100
@@ -269,10 +269,10 @@ hand_noise_params <- list(
 #    good indicator of an accidental trial end.
 
 incomplete_params <- list(
-  min_end_gap = 300,
+  min_end_gap = 250,
   min_size_ratio = 2.5,
   min_length_ratio = 1.45,
-  min_shift_diff = 0.71
+  min_shift_diff = 0.45
 )
 
 
