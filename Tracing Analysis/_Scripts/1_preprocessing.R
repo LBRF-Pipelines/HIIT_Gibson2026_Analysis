@@ -175,7 +175,6 @@ if (plot_filters) {
 responsedat <- subset(responsedat, !done)
 
 
-
 # Flag and remove glitch points during tracings
 
 responsedat <- responsedat %>%
@@ -314,9 +313,16 @@ responsedat <- anti_join(responsedat, incomplete_trials, by = trial_key)
 
 # Flag and drop trials with excessive time or distance gaps
 
+# NOTE: For this dataset we filter based on the difference in time between each
+# point and the point *two* before, due to some timing weirdness in the dataset
+# where sometimes the point before a gap seems to only get registered when the
+# finger returns to the screen after the gap, causing a big time diff with
+# minimal change in location followed by a small time diff with a major change
+# in location. Using the N - 2 timediff gets around this issue.
+
 responsedat <- responsedat %>%
   mutate(
-    timediff = ifelse(is.na(lag(time)), 0, time - lag(time)),
+    timediff = ifelse(is.na(lag(time, 2)), 0, time - lag(time, 2)),
     angle_diff = (get_angle_diffs(x - lag(x), y - lag(y)) / pi) * 180,
     dist = line_length(lag(x), lag(y), x, y)
   ) %>%

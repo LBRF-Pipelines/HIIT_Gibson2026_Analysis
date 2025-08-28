@@ -318,11 +318,11 @@ incomplete_params <- list(
 #    by 'min_dist_d'.
 
 gap_filter_params <- list(
-  min_pause = 0.170,
-  min_timegap = 0.070,
+  min_pause = 0.5,
+  min_timegap = 0.085,
   min_dist_b = 500,
   min_dist_c = 250,
   min_dist_d = 180,
-  min_turnsum_c = 90,
+  min_turnsum_c = 60,
   min_turnsum_d = 120
 )
