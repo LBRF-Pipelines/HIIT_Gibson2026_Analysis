@@ -128,3 +128,149 @@ mod_sr <- update(
   iter = n_samples, warmup = n_warmup,
   chains = n_chains, cores = n_cores
 )
+
+
+
+### Run SICI model ###
+
+# Flag participants with excessive missing data
+
+pp_cell_counts <- pp_dat %>%
+  inner_join(trimmed_meps, by = c("filename", "frame")) %>%
+  mutate(
+    state = as.factor(state)
+  ) %>%
+  group_by(id, session, state, .drop = FALSE) %>%
+  summarize(
+    count = n()
+  )
+
+too_many_missing_sici <- pp_cell_counts %>%
+  subset(state == "SICI" & count < 4)
+
+too_many_missing_baseline <- too_many_missing_sr %>%
+  subset(state == 120)
+
+
+# Gather baseline (120% SR) data and maximum MEP amplitudes
+
+baseline_ampl <- sr_dat %>%
+  inner_join(trimmed_meps, by = c("filename", "frame")) %>%
+  subset(state == 120) %>%
+  mutate(
+    id = as.character(id),
+    state = "120% SR",
+    pulse = 1
+  ) %>%
+  select(c(id, session, frame, state, pulse, ampl))
+
+ampl_max <- sr_dat %>%
+  inner_join(trimmed_meps, by = c("filename", "frame")) %>%
+  group_by(id) %>%
+  summarize(
+    ampl_max = mean(rev(sort(ampl))[1:3])
+  )
+
+
+# Merge SICI and baseline data, discarding any unusable participants
+
+pp_mep_dat <- pp_dat %>%
+  inner_join(trimmed_meps, by = c("filename", "frame")) %>%
+  select(c(id, session, frame, state, pulse, ampl)) %>%
+  mutate(
+    id = as.character(id),
+    state = as.character(state),
+  )
+
+sici_mep_dat <- pp_mep_dat %>%
+  subset(state == "SICI") %>%
+  bind_rows(baseline_ampl) %>%
+  anti_join(too_many_missing_baseline, by = "id") %>%
+  anti_join(too_many_missing_sici, by = "id")
+
+
+# Scale and prepare SICI data for model
+
+sici_mep_dat <- sici_mep_dat %>%
+  left_join(ampl_max, by = "id") %>%
+  group_by(id) %>%
+  mutate(
+    # Scale per-participant by the mean of their 3 largest SR curve MEPs
+    ampl_s = ampl / ampl_max
+  ) %>%
+  ungroup() %>%
+  mutate(
+    state = as.factor(state),
+    ampl_sqs = sqrt(ampl_s),
+    ampl_gz = (ampl_sqs - mean(ampl_sqs)) / sd(ampl_sqs)
+  )
+
+contrasts(sici_mep_dat$session) <- contr.equalprior_pairs(3)
+contrasts(sici_mep_dat$state) <- contr.equalprior_pairs(2)
+
+
+# Actually run SICI model
+
+bf_ampl_pp <- bf(
+  ampl_gz ~ state * session + (state * session | id)
+)
+
+mod_tmp_pp <- brm(
+  bf_ampl_pp, data = sici_mep_dat,
+  prior = c(
+    prior(normal(0, 2), class = b),
+    prior(exponential(1), class = sd),
+    prior(exponential(1), class = sigma)
+  ),
+  chains = 0
+)
+
+mod_sici <- update(
+  mod_tmp_pp, newdata = sici_mep_dat,
+  recompile = FALSE,
+  iter = n_samples, warmup = n_warmup,
+  chains = n_chains, cores = n_cores
+)
+
+
+
+### Run ICF model ###
+
+# Flag participants with excessive missing data
+
+too_many_missing_icf <- pp_cell_counts %>%
+  subset(state == "ICF" & count < 4)
+
+
+# Wrangle and scale ICF data for model
+
+icf_mep_dat <- pp_mep_dat %>%
+  subset(state == "ICF") %>%
+  bind_rows(baseline_ampl) %>%
+  anti_join(too_many_missing_baseline, by = "id") %>%
+  anti_join(too_many_missing_icf, by = "id") %>%
+  left_join(ampl_max, by = "id") %>%
+  group_by(id) %>%
+  mutate(
+    # Scale per-participant by the mean of their 3 largest SR curve MEPs
+    ampl_s = ampl / ampl_max
+  ) %>%
+  ungroup() %>%
+  mutate(
+    state = as.factor(state),
+    ampl_sqs = sqrt(ampl_s),
+    ampl_gz = (ampl_sqs - mean(ampl_sqs)) / sd(ampl_sqs)
+  )
+
+contrasts(icf_mep_dat$session) <- contr.equalprior_pairs(3)
+contrasts(icf_mep_dat$state) <- contr.equalprior_pairs(2)
+
+
+# Actually run ICF model
+
+mod_icf <- update(
+  mod_tmp_pp, newdata = icf_mep_dat,
+  recompile = FALSE,
+  iter = n_samples, warmup = n_warmup,
+  chains = n_chains, cores = n_cores
+)
