@@ -16,9 +16,13 @@ source("./_Scripts/utils.R")
 
 ### Outline ###
 
-# - Filter and demean EMG data
 # - Check metadata for wonky trials (pwr mismatches & extra trials)
-# - Check EMG data for wonky trials (excessive pulse artifacts?)
+# - Demean and filter EMG data
+# - Summarize pre-pulse EMG activity
+# - Summarize amplitudes of pulse artifacts
+# - Fix any sessions with backwards electrodes (inverted MEPs)
+# - Detect MEP peaks, valleys, & onsets (initial pass)
+# - Refine detection of MEP peaks, valleys, & onsets
 
 
 ### Additional cleaning of the trial metadata ###
