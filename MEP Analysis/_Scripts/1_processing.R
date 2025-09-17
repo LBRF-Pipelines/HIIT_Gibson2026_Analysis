@@ -160,8 +160,6 @@ emg_pulses <- emgdat %>%
 
 # Extract post-pulse MEP windows following each supra-threshold pulse
 
-# NOTE: MEP windowing could be refined further using average MEPs
-
 mep_windows <- emgdat %>%
   filter(time * 1000 >= pulse_on) %>%
   filter(time * 1000 <= (max_pulse_on + 100)) %>%
@@ -214,9 +212,9 @@ mep_windows <- mep_windows %>%
 
 ### Summarize MEPs using EMG data ###
 
-# Detect peaks/amplitudes of MEPs
+# Detect peaks/amplitudes of MEPs (initial pass)
 
-mep_peaks <- mep_windows %>%
+mep_peaks_init <- mep_windows %>%
   group_by(filename, frame, pulse) %>%
   group_modify(
     ~ detect_peaks(.x$emg_filt, .x$time)
@@ -227,14 +225,77 @@ mep_peaks <- mep_windows %>%
   )
 
 
-# Detect onsets of MEPs
+# Detect onsets of MEPs (initial pass)
 
 mep_onsets <- mep_windows %>%
   left_join(
-    select(mep_peaks, c(filename, frame, pulse, tmax, wonky)),
+    select(mep_peaks_init, c(filename, frame, pulse, tmax, wonky)),
     by = c("filename", "frame", "pulse")
   ) %>%
   filter(!wonky) %>%
+  filter(time <= tmax & time >= (tmax - max_peak_latency * 0.001)) %>%
+  left_join(
+    select(prepulse_emg, c(filename, frame, madmed)),
+    by = c("filename", "frame")
+  ) %>%
+  group_by(filename, frame, pulse) %>%
+  summarize(
+    onset = detect_onset(emg_filt, time, madmed)
+  )
+
+mep_peaks_init <- mep_peaks_init %>%
+  left_join(mep_onsets, by = c("filename", "frame", "pulse"))
+
+
+# Get median MEP onsets and tmax/tmin values for each participant
+
+avg_timecourses <- mep_peaks_init %>%
+  subset(!wonky & grepl("_SR_", filename) & ampl > 50) %>%
+  mutate(
+    id = substr(filename, 1, 5)
+  ) %>%
+  group_by(id) %>%
+  summarize(
+    onset_avg = median(onset, na.rm = TRUE) - 1,
+    tmax_avg = median(tmax) - 1,
+    tmin_avg = median(tmin) - 1,
+  )
+
+mep_timing_est <- pulse_onsets %>%
+  mutate(
+    id = substr(filename, 1, 5)
+  ) %>%
+  left_join(avg_timecourses, by = "id") %>%
+  mutate(
+    pulse_onset = pulse_onset * 0.001,
+    onset_est = floor((pulse_onset + onset_avg) * 1000) / 1000,
+    tmax_est = pulse_onset + tmax_avg,
+    tmin_est = pulse_onset + tmin_avg,
+  ) %>%
+  select(c(filename, frame, pulse, onset_est, tmax_est, tmin_est))
+
+
+# Refine MEP peak detection using median timecourse info for each participant
+
+mep_peaks <- mep_windows %>%
+  left_join(mep_timing_est, by = c("filename", "frame", "pulse")) %>%
+  group_by(filename, frame, pulse) %>%
+  filter(time >= (onset_est - 0.0015) & time <= (tmin_est + 0.006)) %>%
+  group_modify(
+    ~ refine_peaks(.x$emg_filt, .x$time, .x$tmin_est)
+  ) %>%
+  mutate(
+    ampl = vmax - vmin,
+  )
+
+
+# Redo onset detection after MEP refinement
+
+mep_onsets <- mep_windows %>%
+  left_join(
+    select(mep_peaks, c(filename, frame, pulse, tmax)),
+    by = c("filename", "frame", "pulse")
+  ) %>%
   filter(time <= tmax & time >= (tmax - max_peak_latency * 0.001)) %>%
   left_join(
     select(prepulse_emg, c(filename, frame, madmed)),

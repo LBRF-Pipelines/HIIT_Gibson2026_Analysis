@@ -124,6 +124,59 @@ detect_peaks <- function(signal, time, min_srate) {
 }
 
 
+refine_peaks <- function(signal, time, tmin_est = NA) {
+
+  # Get the values and timestamps of each inflection point (change in
+  # direction) in the signal. This prevents points at edges from being
+  # considered minima/maxima.
+  dat <- tibble(signal = signal, time = time) %>%
+    mutate(
+      dx = signal - lag(signal),
+      dir_change = sign(dx) != sign(lead(dx)),
+      increasing = dx > 0
+    )
+
+  # Get max first
+  valid_peaks <- dat %>%
+    subset(dir_change & increasing & time < tmin_est[1]) %>%
+    arrange(-signal)
+
+  mep_max <- valid_peaks$signal[1]
+  mep_max_t <- valid_peaks$time[1]
+
+  # Get min after tmax
+  mep_min <- NA
+  mep_min_t <- NA
+  if (!is.na(mep_max)) {
+
+    # If any peaks > 0 following tmax, ignore any subsequent valleys as likely
+    # being from secondary MEPs
+    extra_peaks <- dat %>%
+      subset(dir_change & increasing & time > tmin_est[1] & signal > 0) %>%
+      arrange(time)
+
+    tmin_limit <- ifelse(nrow(extra_peaks) > 0, extra_peaks$time, Inf)
+
+    valid_valleys <- dat %>%
+      subset(dir_change & !increasing & time > mep_max_t) %>%
+      mutate(
+        ignore = (time >= tmin_limit & any(time < tmin_limit & signal < 0)),
+      ) %>%
+      subset(!ignore) %>%
+      arrange(signal)
+
+    mep_min <- valid_valleys$signal[1]
+    mep_min_t <- valid_valleys$time[1]
+  }
+
+  # Return list of values
+  tibble(
+    vmax = mep_max, vmin = mep_min,
+    tmax = mep_max_t, tmin = mep_min_t
+  )
+
+}
+
 
 detect_onset <- function(signal, time, baseline_var) {
 
