@@ -234,7 +234,8 @@ mep_onsets <- mep_windows %>%
     select(mep_peaks, c(filename, frame, pulse, tmax, wonky)),
     by = c("filename", "frame", "pulse")
   ) %>%
-  filter(time <= tmax & !wonky) %>%
+  filter(!wonky) %>%
+  filter(time <= tmax & time >= (tmax - max_peak_latency * 0.001)) %>%
   left_join(
     select(prepulse_emg, c(filename, frame, madmed)),
     by = c("filename", "frame")

@@ -19,6 +19,10 @@ sr_trial_count <- 50
 # and 1092 ms, inclusive.
 mep_window <- c(10, 50)
 
+# The maximum duration (in ms) between the peak of an MEP and its detected
+# onset.
+max_peak_latency <- 6
+
 # The winndow of time (in ms) pre-pulse to use for summarizing baseline EMG
 # activity prior to the first pulse on a given trial
 emg_baseline_window <- 500

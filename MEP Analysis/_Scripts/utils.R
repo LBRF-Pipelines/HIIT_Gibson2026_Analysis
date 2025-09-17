@@ -127,7 +127,15 @@ detect_peaks <- function(signal, time, min_srate) {
 
 detect_onset <- function(signal, time, baseline_var) {
 
+  # Identify any points where signal is within 2x the baseline MADM
+  # of zero and then leaves in samples prior to MEP peak
   near_baseline <- signal < baseline_var * 2
+  if (!any(near_baseline)) {
+    # If no samples near baseline, perform rough baseline correction
+    # (happens if pulse artifact is large enough)
+    signal <- signal - min(signal)
+    near_baseline <- signal < baseline_var * 2
+  }
   before_spike <- near_baseline & !lead(near_baseline)
 
   if (any(before_spike, na.rm = TRUE)) {
