@@ -12,6 +12,90 @@ library(emmeans)
 library(bayestestR)
 
 
+
+### Get MEP exclusion rates per model ###
+
+# Get MEP exclusion rates for SR curve model
+
+sr_exclusion_rates <- sr_dat %>%
+  left_join(exclusion_info, by = c("filename", "frame")) %>%
+  anti_join(too_many_missing_sr, by = "id") %>%
+  summarize(
+    pct_no_mep = mean(no_mep) * 100,
+    pct_bad_by_emg = mean(bad_by_madm) * 100,
+    pct_bad_by_ampl = mean(bad_by_ampl & !bad_by_madm) * 100,
+    pct_bad_by_snr = mean(bad_by_snr & !bad_by_madm) * 100,
+    pct_bad = mean(no_mep | bad_by_madm | bad_by_ampl | bad_by_snr) * 100,
+  )
+
+
+# Get MEP exclusion rates for SICI model
+
+baseline_dat <- subset(sr_dat, state == 120) %>%
+  mutate(state = as.character(state))
+
+sici_exclusion_rates <- subset(pp_dat, state == "SICI") %>%
+  bind_rows(baseline_dat) %>%
+  left_join(exclusion_info, by = c("filename", "frame")) %>%
+  anti_join(too_many_missing_baseline, by = "id") %>%
+  anti_join(too_many_missing_sici, by = "id") %>%
+  summarize(
+    pct_no_mep = mean(no_mep) * 100,
+    pct_bad_by_emg = mean(bad_by_madm) * 100,
+    pct_bad_by_ampl = mean(bad_by_ampl & !bad_by_madm) * 100,
+    pct_bad_by_snr = mean(bad_by_snr & !bad_by_madm) * 100,
+    pct_bad = mean(no_mep | bad_by_madm | bad_by_ampl | bad_by_snr) * 100,
+  )
+
+
+# Get MEP exclusion rates for ICF model
+
+icf_exclusion_rates <- subset(pp_dat, state == "ICF") %>%
+  bind_rows(baseline_dat) %>%
+  left_join(exclusion_info, by = c("filename", "frame")) %>%
+  anti_join(too_many_missing_baseline, by = "id") %>%
+  anti_join(too_many_missing_icf, by = "id") %>%
+  summarize(
+    pct_no_mep = mean(no_mep) * 100,
+    pct_bad_by_emg = mean(bad_by_madm) * 100,
+    pct_bad_by_ampl = mean(bad_by_ampl & !bad_by_madm) * 100,
+    pct_bad_by_snr = mean(bad_by_snr & !bad_by_madm) * 100,
+    pct_bad = mean(no_mep | bad_by_madm | bad_by_ampl | bad_by_snr) * 100,
+  )
+
+
+# Get MEP exclusion rates for LICI model
+
+lici_exclusion_tmp <- subset(pp_dat, state == "LICI") %>%
+  bind_rows(baseline_dat) %>%
+  left_join(exclusion_info, by = c("filename", "frame")) %>%
+  anti_join(too_many_missing_baseline, by = "id") %>%
+  anti_join(too_many_missing_lici, by = "id")
+
+lici_exclusion_rates <- lici_exclusion_tmp %>%
+  subset(pulse == 1) %>%
+  summarize(
+    pct_bad_by_emg = mean(bad_by_madm) * 100,
+    pct_no_mep = mean(state == "LICI" & no_mep & !bad_by_madm) * 100,
+    pct_bad_by_ampl = mean(state == "LICI" & bad_by_ampl & !bad_by_madm) * 100,
+    pct_bad_by_snr = mean(state == "LICI" & bad_by_snr & !bad_by_madm) * 100,
+    pct_bad = mean(
+      bad_by_madm | (state == "LICI" & (no_mep | bad_by_ampl | bad_by_snr))
+    ) * 100,
+  )
+
+lici_exclusion_rates_p2 <- lici_exclusion_tmp %>%
+  subset(pulse == 2) %>%
+  summarize(
+    pct_no_mep = mean(no_mep) * 100,
+    pct_bad_by_emg = mean(bad_by_madm) * 100,
+    pct_bad_by_ampl = mean(bad_by_ampl & !bad_by_madm) * 100,
+    pct_bad_by_snr = mean(bad_by_snr & !bad_by_madm) * 100,
+    pct_bad = mean(no_mep | bad_by_madm | bad_by_ampl | bad_by_snr) * 100,
+  )
+
+
+
 ### Summarize SR curve model ###
 
 # Allow back-transforming estimates to % of estimated max

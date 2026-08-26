@@ -62,6 +62,28 @@ trimmed_meps <- mep_peaks %>%
   anti_join(bad_by_snr, by = c("filename", "frame", "pulse"))
 
 
+# Gather excluded MEPs by type for reporting
+
+key <- c("filename", "frame", "pulse")
+
+exclusion_info <- mep_peaks %>%
+  left_join(
+    select(bad_by_emg, c(filename, frame, bad_by_madm)), by = key[1:2]
+  ) %>%
+  left_join(
+    select(bad_by_ampl, c(filename, frame, pulse, bad_by_ampl)), by = key
+  ) %>%
+  left_join(
+    select(bad_by_snr, c(filename, frame, pulse, bad_by_snr)), by = key
+  ) %>%
+  mutate(
+    no_mep = is.na(ampl),
+    bad_by_madm = !is.na(bad_by_madm),
+    bad_by_ampl = !is.na(bad_by_ampl),
+    bad_by_snr = !is.na(bad_by_snr)
+  )
+
+
 
 ### Run SR curve model ###
 
