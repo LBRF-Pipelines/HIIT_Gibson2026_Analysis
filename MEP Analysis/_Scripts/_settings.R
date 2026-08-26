@@ -23,7 +23,7 @@ mep_window <- c(10, 50)
 # onset.
 max_peak_latency <- 6
 
-# The winndow of time (in ms) pre-pulse to use for summarizing baseline EMG
+# The window of time (in ms) pre-pulse to use for summarizing baseline EMG
 # activity prior to the first pulse on a given trial
 emg_baseline_window <- 500
 

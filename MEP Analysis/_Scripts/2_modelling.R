@@ -296,3 +296,105 @@ mod_icf <- update(
   iter = n_samples, warmup = n_warmup,
   chains = n_chains, cores = n_cores
 )
+
+
+
+### Run LICI model ###
+
+# Flag participants with too many bad conditioning pulses
+
+lici_cell_counts <- pp_dat %>%
+  subset(state == "LICI") %>%
+  inner_join(trimmed_meps, by = c("filename", "frame")) %>%
+  mutate(
+    pulse = as.factor(pulse)
+  ) %>%
+  group_by(id, session, pulse, .drop = FALSE) %>%
+  summarize(
+    count = n()
+  )
+
+too_many_missing_lici <- lici_cell_counts %>%
+  subset(pulse == 1 & count < 4)
+
+
+# Only flag trials as unusable if high background EMG or CS is bad
+
+bad_meps <- mep_peaks %>%
+  anti_join(trimmed_meps, by = c("filename", "frame", "pulse")) %>%
+  select(c(filename, frame, pulse)) %>%
+  mutate(viable = FALSE)
+
+baseline_ampl_full <- sr_dat %>%
+  inner_join(mep_peaks, by = c("filename", "frame")) %>%
+  left_join(bad_meps, by = c("filename", "frame", "pulse")) %>%
+  anti_join(bad_by_emg, by = c("filename", "frame")) %>%
+  subset(state == 120) %>%
+  mutate(
+    id = as.character(id),
+    state = "120% SR",
+    pulse = 1,
+    viable = ifelse(is.na(viable), TRUE, FALSE)
+  ) %>%
+  select(c(id, session, frame, state, pulse, ampl, viable))
+
+
+# Wrangle LICI data for model
+
+lici_mep_dat_full <- pp_dat %>%
+  inner_join(mep_peaks, by = c("filename", "frame")) %>%
+  left_join(bad_meps, by = c("filename", "frame", "pulse")) %>%
+  anti_join(bad_by_emg, by = c("filename", "frame")) %>%
+  subset(state == "LICI") %>%
+  mutate(
+    viable = ifelse(is.na(viable), TRUE, FALSE)
+  )
+
+lici_bad_pulse1 <- lici_mep_dat_full %>%
+  subset(pulse == 1 & !viable) %>%
+  anti_join(too_many_missing_lici, by = "id") %>%
+  anti_join(bad_by_emg, by = c("filename", "frame"))
+
+lici_mep_dat <- lici_mep_dat_full %>%
+  subset(pulse == 2) %>%
+  bind_rows(baseline_ampl_full) %>%
+  anti_join(too_many_missing_lici, by = "id") %>%
+  anti_join(lici_bad_pulse1, by = c("filename", "frame")) %>%
+  left_join(ampl_max, by = "id") %>%
+  group_by(id) %>%
+  mutate(
+    ampl_s = ampl / ampl_max
+  ) %>%
+  ungroup() %>%
+  mutate(
+    state = as.factor(state),
+    ampl_sqs = sqrt(ampl_s),
+    ampl_gz = (ampl_sqs - mean(ampl_sqs)) / sd(ampl_sqs)
+  )
+
+contrasts(lici_mep_dat$session) <- contr.equalprior_pairs(3)
+contrasts(lici_mep_dat$state) <- contr.equalprior_pairs(2)
+
+
+# Run logistic regression on LICI data
+
+bf_lici_pp <- bf(
+  viable ~ state * session + (state * session | id)
+)
+
+mod_tmp_lici <- brm(
+  bf_lici_pp, data = lici_mep_dat,
+  family = "bernoulli",
+  prior = c(
+    prior(normal(0, 1.5), class = b),
+    prior(exponential(1), class = sd)
+  ),
+  chains = 0
+)
+
+mod_lici_binary <- update(
+  mod_tmp_lici, newdata = lici_mep_dat,
+  recompile = FALSE,
+  iter = n_samples, warmup = n_warmup,
+  chains = n_chains, cores = n_cores
+)

@@ -244,3 +244,53 @@ emm_icf_eff_z <- contrast(
   emmeans(mod_icf, ~ state * session), interaction = "pairwise"
 )
 describe_posterior(emm_icf_eff_z, ci = 0.9, rope_ci = 1)
+
+
+
+### Summarize LICI model ###
+
+# Get overall estimated marginal means
+
+emm_prob_lici <- emmeans(
+  mod_lici_binary, ~ state * session, level = 0.9, type = "response"
+)
+emm_prob_lici_z <- emmeans(mod_lici_binary, ~ state * session, level = 0.9)
+
+
+# Test overall presence/magnitude of LICI
+
+emm_lici_avg <- mod_lici_binary %>%
+  emmeans(~ state, type = "response")
+
+emm_lici_avg %>%
+  regrid() %>%
+  pairs() %>%
+  describe_posterior(ci = 0.9) %>%
+  as_tibble()
+
+
+# Look at effects of exercise on MEP viability separately for each MEP type
+
+emm_lici_session <- mod_lici_binary %>%
+  emmeans(~ session | state, type = "response")
+
+emm_lici_session %>%
+  regrid() %>%
+  pairs() %>%
+  describe_posterior(ci = 0.9) %>%
+  as_tibble()
+
+
+# Test effect of HIIT on magnitude of LICI
+
+mod_lici_binary %>%
+  emmeans(~ state | session, type = "response") %>%
+  regrid() %>%
+  contrast(interaction = "pairwise", level = 0.9)
+
+mod_lici_binary %>%
+  emmeans(~ state * session, type = "response") %>%
+  regrid() %>%
+  contrast(interaction = "pairwise") %>%
+  describe_posterior(ci = 0.9) %>%
+  as_tibble()
