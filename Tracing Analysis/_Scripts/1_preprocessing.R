@@ -472,22 +472,6 @@ err_dtw <- figtrace_dtw %>%
   )
 
 
-# Get dynamic time warping + Procrustes error measures
-
-err_dtw_proc <- figtrace_dtw %>%
-  group_modify(~ procrustes2df(.$x_w, .$y_w, .$trace.x_w, .$trace.y_w)) %>%
-  mutate(err = line_length(x, y, proc.x, proc.y)) %>%
-  summarize(
-    translation_dtw = translation[1],
-    scale_dtw = scale[1],
-    rotation_dtw = rotation[1],
-    shape_dtw_err_tot = sum(err),
-    shape_dtw_err_mean = mean(err),
-    shape_dtw_err_sd = sd(err),
-    shape_dtw_err_paired_sd = paired.sd(err)
-  )
-
-
 
 ### Perform accuracy analyses using dtw by angle of movment ###
 
@@ -518,8 +502,7 @@ tracesummary <- tracesummary %>%
   left_join(err_raw, by = c("id", "session", "block", "trial")) %>%
   left_join(err_eqd, by = c("id", "session", "block", "trial")) %>%
   left_join(err_dtw, by = c("id", "session", "block", "trial")) %>%
-  left_join(err_angle_dtw, by = c("id", "session", "block", "trial")) %>%
-  left_join(err_dtw_proc, by = c("id", "session", "block", "trial"))
+  left_join(err_angle_dtw, by = c("id", "session", "block", "trial"))
 
 
 # Generate proper id key for joining figure data to task data
