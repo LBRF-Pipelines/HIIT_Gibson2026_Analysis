@@ -101,20 +101,20 @@ lici_exclusion_rates_p2 <- lici_exclusion_tmp %>%
 # Allow back-transforming estimates to % of estimated max
 
 tran_sr <- make.tran("scale", y = sr_mep_dat$ampl_s, inner = "sqrt")
-mod_sr <- update(ref_grid(mod_sr), tran = tran_sr)
+mod_sr_s <- update(ref_grid(mod_sr), tran = tran_sr)
 
 
 # Get overall estimated marginal means
 
 emm_ampl_sr <- emmeans(
-  mod_sr, ~ state * session, level = 0.9, type = "response"
+  mod_sr_s, ~ state * session, level = 0.9, type = "response"
 )
 emm_ampl_sr_z <- emmeans(mod_sr, ~ state * session, level = 0.9)
 
 
 # Test overall effect of TMS intensity on MEP amplitude
 
-emm_sr_pwr <- emmeans(mod_sr, ~ state, type = "response")
+emm_sr_pwr <- emmeans(mod_sr_s, ~ state, type = "response")
 
 emm_sr_pwr_z <- contrast(
   emmeans(mod_sr, ~ state), interaction = "consec"
@@ -124,7 +124,7 @@ describe_posterior(emm_sr_pwr_z, ci = 0.9, rope_ci = 1)
 
 # Test overall effect of HIIT on MEP amplitude
 
-emm_sr_eff <- mod_sr %>%
+emm_sr_eff <- mod_sr_s %>%
   emmeans(~ session, type = "response") %>%
   regrid() %>%
   pairs()
@@ -137,7 +137,7 @@ describe_posterior(emm_sr_eff_z, ci = 0.9, rope_ci = 1)
 
 # Get magnitudes of HIIT effects on MEP amplitude across power levels
 
-emm_sr_diffs <- mod_sr %>%
+emm_sr_diffs <- mod_sr_s %>%
   emmeans(~ session | state, type = "response") %>%
   regrid() %>%
   contrast(interaction = "trt.vs.ctrl")
@@ -154,20 +154,20 @@ describe_posterior(emm_sr_diffs_z, ci = 0.9, rope_ci = 1)
 # Allow back-transforming estimates to % of estimated max
 
 tran_sici <- make.tran("scale", y = sici_mep_dat$ampl_s, inner = "sqrt")
-mod_sici <- update(ref_grid(mod_sici), tran = tran_sici)
+mod_sici_s <- update(ref_grid(mod_sici), tran = tran_sici)
 
 
 # Get overall estimated marginal means
 
 emm_ampl_sici <- emmeans(
-  mod_sici, ~ state * session, level = 0.9, type = "response"
+  mod_sici_s, ~ state * session, level = 0.9, type = "response"
 )
 emm_ampl_sici_z <- emmeans(mod_sici, ~ state * session, level = 0.9)
 
 
 # Test overall presence/magnitude of SICI
 
-emm_sici_avg <- mod_sici %>%
+emm_sici_avg <- mod_sici_s %>%
   emmeans(~ state, type = "response") %>%
   regrid() %>%
   pairs()
@@ -186,7 +186,7 @@ describe_posterior(emm_sici_diffs_z, ci = 0.9, rope_ci = 1)
 
 # Test effect of HIIT on magnitude of SICI
 
-emm_sici_diffs <- mod_sici %>%
+emm_sici_diffs <- mod_sici_s %>%
   emmeans(~ state * session, type = "response") %>%
   regrid() %>%
   contrast(interaction = "pairwise")
@@ -203,20 +203,20 @@ describe_posterior(emm_sici_eff_z, ci = 0.9, rope_ci = 1)
 # Allow back-transforming estimates to % of estimated max
 
 tran_icf <- make.tran("scale", y = icf_mep_dat$ampl_s, inner = "sqrt")
-mod_icf <- update(ref_grid(mod_icf), tran = tran_icf)
+mod_icf_s <- update(ref_grid(mod_icf), tran = tran_icf)
 
 
 # Get overall estimated marginal means
 
 emm_ampl_icf <- emmeans(
-  mod_icf, ~ state * session, level = 0.9, type = "response"
+  mod_icf_s, ~ state * session, level = 0.9, type = "response"
 )
 emm_ampl_icf_z <- emmeans(mod_icf, ~ state * session, level = 0.9)
 
 
 # Test overall presence/magnitude of ICF
 
-emm_icf_avg <- mod_icf %>%
+emm_icf_avg <- mod_icf_s %>%
   emmeans(~ state, type = "response") %>%
   regrid() %>%
   pairs()
@@ -235,7 +235,7 @@ describe_posterior(emm_icf_diffs_z, ci = 0.9, rope_ci = 1)
 
 # Test effect of HIIT on magnitude of ICF
 
-emm_icf_diffs <- mod_icf %>%
+emm_icf_diffs <- mod_icf_s %>%
   emmeans(~ state * session, type = "response") %>%
   regrid() %>%
   contrast(interaction = "pairwise")
